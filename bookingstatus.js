@@ -1,0 +1,1 @@
+db.bookings.find({ bookingStatus: "Not confirmed" });

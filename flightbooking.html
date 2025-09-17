@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flight Booking System</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    h1 { color: darkblue; }
+    input, select, button { margin: 5px; padding: 8px; }
+    .booking { border: 1px solid #ddd; margin: 10px 0; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Flight Booking System ✈️</h1>
+  <h2> Select Person Seat Numbers</h2>
+  <select id="Seat Number">
+    <option value="Seat no">51</option>
+    <option value="Seat no">52</option>
+    <option value="Seat no">53</option>
+    <option value="Seat no">54</option>
+    <option value="Seat no">55</option>
+    <option value="Seat no">56</option>
+    <option value="Seat no">57</option>
+    <option value="Seat no">58</option>
+    <option value="Seat no">59</option>
+    <option value="Seat no">60</option>
+  </select>
+
+  <!-- Create Booking -->
+  <h2>Create Booking</h2>
+  <input type="text" id="name" placeholder="Passenger Name">
+  <input type="text" id="from" placeholder="From (Departure)">
+  <input type="text" id="destination" placeholder="Destination">
+  <input type="date" id="bookedDate">
+  <select id="bookingStatus">
+    <option>Confirmed</option>
+    <option>Not confirmed</option>
+    <option>Completed</option>
+  </select>
+  <button onclick="createBooking()">Add Booking</button>
+  <button onclick="createBooking()"> Click to Submit</button>
+
+  <!-- Read Bookings -->
+  <h2>Pending Bookings (Not Confirmed)</h2>
+  <button onclick="fetchPending()">Load Pending</button>
+  <button onclick="fetchPending()"> Pending Tickets</button>
+  <button onclick="fetchPending()"> Confirmation Ticket</button>
+  <button onclick="fetchPending()"> Ticket in Waiting List</button>
+  <div id="pendingList"></div>
+
+  <!-- Update Booking -->
+  <h2>Update Booking Status</h2>
+  <input type="text" id="updateName" placeholder="Passenger Name">
+  <select id="newStatus">
+    <option>Confirmed</option>
+    <option>Not confirmed</option>
+    <option>Completed</option>
+  </select>
+  <button onclick="updateBooking()">Update</button>
+
+  <!-- Delete Completed -->
+  <h2>Delete Completed Bookings</h2>
+  <button onclick="deleteCompleted()">Delete Completed</button>
+  <button onclick="deleteCompleted()"> Error Page</button>
+  <button onclick="deleteCompleted()">Delete Not Completed</button>
+
+  <script>
+    const API_URL = "http://localhost:5000"; // Your backend server
+
+    // ✅ Create
+    function createBooking() {
+      const booking = {
+        name: document.getElementById("name").value,
+        from: document.getElementById("from").value,
+        destination: document.getElementById("destination").value,
+        bookedDate: document.getElementById("bookedDate").value,
+        bookingStatus: document.getElementById("bookingStatus").value
+      };
+
+      fetch(`${API_URL}/bookings`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(booking)
+      })
+      .then(res => res.json())
+      .then(data => alert("Booking Added!"))
+      .catch(err => console.error(err));
+    }
+
+    // ✅ Read
+    function fetchPending() {
+      fetch(`${API_URL}/bookings?status=Not confirmed`)
+        .then(res => res.json())
+        .then(data => {
+          const list = document.getElementById("pendingList");
+          list.innerHTML = "";
+          data.forEach(b => {
+            const div = document.createElement("div");
+            div.className = "booking";
+            div.innerText = `${b.name} | ${b.from} → ${b.destination} | ${b.bookedDate} | ${b.bookingStatus}`;
+            list.appendChild(div);
+          });
+        });
+    }
+
+    // ✅ Update
+    function updateBooking() {
+      const name = document.getElementById("updateName").value;
+      const newStatus = document.getElementById("newStatus").value;
+
+      fetch(`${API_URL}/bookings/${name}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingStatus: newStatus })
+      })
+      .then(res => res.json())
+      .then(data => alert("Booking Updated!"))
+      .catch(err => console.error(err));
+    }
+
+    // ✅ Delete
+    function deleteCompleted() {
+      fetch(`${API_URL}/bookings/completed`, { method: "DELETE" })
+        .then(res => res.json())
+        .then(data => alert("Completed bookings deleted!"))
+        .catch(err => console.error(err));
+    }
+  </script>
+</body>
+</html>

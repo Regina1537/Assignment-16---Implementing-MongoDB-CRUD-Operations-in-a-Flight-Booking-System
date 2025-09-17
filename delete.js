@@ -1,0 +1,1 @@
+db.bookings.deleteMany({ bookingStatus: "Completed" });
