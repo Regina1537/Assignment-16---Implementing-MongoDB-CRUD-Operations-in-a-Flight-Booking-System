@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Flight Ticket Booking Assessment</title>
+<style>
+    :root{
+--bg:#0f172a; /* slate-900 */
+--panel:#111827; /* gray-900 */
+--muted:#94a3b8; /* slate-400 */
+--text:#e5e7eb; /* gray-200 */
+--brand:#06b6d4; /* cyan-500 */
+--accent:#22d3ee; /* cyan-400 */
+--ok:#22c55e; /* green-500 */
+--warn:#f59e0b; /* amber-500 */
+--err:#ef4444; /* red-500 */
+--card:#0b1222;
+--ring: rgba(34, 211, 238, .4);
+--shadow: 0 10px 30px rgba(0,0,0,.45);
+--radius: 16px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{ margin:0; font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+background: radial-gradient(1000px 600px at 20% -10%, #0b2a33 0%, var(--bg) 60%),
+radial-gradient(800px 500px at 120% 10%, #1a1f36 0%, var(--bg) 60%),
+var(--bg);
+color:var(--text);
+}
+header{
+max-width:1100px; margin:24px auto; padding:0 16px 8px; display:flex; align-items:center; gap:12px;
+}
+.logo{display:grid; place-items:center; width:44px; height:44px; border-radius:12px; background:linear-gradient(135deg,var(--brand),var(--accent)); box-shadow:var(--shadow); font-weight:800}
+h1{font-size:clamp(1.2rem, 2.5vw, 1.8rem); margin:0}
+.app{max-width:1100px; margin:0 auto 60px; padding:0 16px; display:grid; grid-template-columns:1.1fr .9fr; gap:20px}
+@media (max-width: 900px){.app{grid-template-columns:1fr}}
+
+
+.card{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); box-shadow:var(--shadow)}
+.panel{padding:20px}
+.panel h2{margin:.2rem 0 1rem; font-size:1.1rem; color:#cbd5e1}
+
+
+form{display:grid; grid-template-columns:repeat(12,1fr); gap:14px}
+label{font-size:.85rem; color:var(--muted)}
+.field{display:flex; flex-direction:column; gap:6px}
+input, select, button, textarea{
+border-radius:12px; border:1px solid rgba(255,255,255,.12); background:#0b1222; color:var(--text);
+padding:12px 12px; outline:none; transition: box-shadow .15s, border-color .15s, background .2s;
+}
+input:focus, select:focus, textarea:focus{border-color:var(--accent); box-shadow:0 0 0 3px var(--ring)}
+.row-6{grid-column:span 6}
+.row-4{grid-column:span 4}
+.row-8{grid-column:span 8}
+.row-12{grid-column:span 12}
+@media (max-width:700px){.row-6,.row-4,.row-8{grid-column:span 12}}
+.radio-group{display:flex; gap:10px}
+.chip{display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:100px; border:1px solid rgba(255,255,255,.12)}
+
+
+.actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px}
+.btn{cursor:pointer; font-weight:700; letter-spacing:.2px}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--accent)); border:none}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.6; cursor:not-allowed}
+
+
+.muted{color:var(--muted)}
+.error{color:var(--err); font-size:.85rem}
+
+/* Ticket preview */
+.ticket{position:relative; overflow:hidden}
+.ticket .bg{position:absolute; inset:0; background:radial-gradient(1200px 500px at -20% -30%, rgba(34,211,238,.15), transparent 60%), radial-gradient(1000px 600px at 120% -20%, rgba(6,182,212,.15), transparent 50%)}
+.ticket .content{position:relative; padding:20px}
+.ticket .airline{display:flex; align-items:center; justify-content:space-between}
+.airline h3{margin:0; font-size:1rem}
+.pnr{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background:#0b1326; padding:4px 8px; border-radius:8px; border:1px dashed rgba(255,255,255,.15)}
+
+
+.grid{display:grid; grid-template-columns:repeat(12,1fr); gap:12px; margin-top:10px}
+.badge{padding:6px 10px; border:1px solid rgba(255,255,255,.12); border-radius:999px; color:#cbd5e1}
+
+
+.segment{grid-column:span 12; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px}
+.port{display:flex; flex-direction:column}
+.port .code{font-size:1.6rem; font-weight:900}
+.arrow{font-size:1.4rem}
+.price{
+display:flex; align-items:baseline; justify-content:space-between; padding:14px; border-radius:16px; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); margin-top:10px
+}
+.price .amount{font-size:1.6rem; font-weight:900}
+.price .note{font-size:.85rem; color:var(--muted)}
+
+
+/* Print styles */
+@media print{
+body{background:#fff; color:#000}
+header, .noprint{display:none!important}
+.app{grid-template-columns:1fr}
+.card{box-shadow:none; border:1px solid #000}
+.ticket .bg{display:none}
+.badge, .pnr{border-color:#000}
+}
+</style>
+
+</head>
+<body>
+<header>
+<div class="logo">✈️</div>
+<div>
+<h1>Flight Ticket Booking Assessment — HTML, CSS & JS</h1>
+<h2> Flight Ticket Booking </h2>
+<div class="muted">Fill the form to generate a printable ticket preview. No libraries required.</div>
+</div>
+</header>
+<main class="app">
+    <!-- ===== Booking Form ===== -->
+    <section class="card panel" aria-labelledby="formTitle">
+    <h2 id="formTitle">Booking Details</h2>
+    <form id="bookingForm" novalidate>
+    <div class="field row-6">
+    <label for="fullName">Full Name</label>
+    <input id="fullName" name="fullName" placeholder="e.g., Regina Thomas" required pattern="^[A-Za-z][A-Za-z\s\.'-]{1,48}$" />
+    <small class="muted">Letters, spaces, .' - (2–49 chars)</small>
+    </div>
+    <div class="field row-6">
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" placeholder="you@example.com" required />
+    </div>
+
+    <div class="field row-6">
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" inputmode="numeric" placeholder="10-digit mobile" required pattern="^[6-9][0-9]{9}$" />
+        <small class="muted">Indian mobile format (starts 6–9)</small>
+        </div>
+        <div class="field row-6">
+        <label for="passengers">Passengers</label>
+        <input id="passengers" name="passengers" type="number" min="1" max="9" value="1" required />
+        </div>
+        
+        
+        <div class="field row-6">
+        <label for="from">From</label>
+        <input id="from" name="from" list="airports" placeholder="City or IATA code" required />
+        </div>
+        <div class="field row-6">
+        <label for="to">To</label>
+        <input id="to" name="to" list="airports" placeholder="City or IATA code" required />
+        </div>
+
+        <datalist id="airports">
+            <option value="BOM — Mumbai (BOM)"></option>
+            <option value="DEL — Delhi (DEL)"></option>
+            <option value="BLR — Bengaluru (BLR)"></option>
+            <option value="MAA — Chennai (MAA)"></option>
+            <option value="HYD — Hyderabad (HYD)"></option>
+            <option value="CCU — Kolkata (CCU)"></option>
+            <option value="PNQ — Pune (PNQ)"></option>
+            <option value="GOI — Goa (GOI)"></option>
+            </datalist>
+
+            <div class="field row-6">
+                <label>Trip Type</label>
+                <div class="radio-group">
+                <label class="chip"><input type="radio" name="trip" value="oneway" checked /> One-way</label>
+                <label class="chip"><input type="radio" name="trip" value="round" /> Round-trip</label>
+                </div>
+                </div>
+                <div class="field row-6">
+                <label for="cabin">Cabin Class</label>
+                <select id="cabin" name="cabin" required>
+                <option value="economy">Economy</option>
+                <option value="premium">Premium Economy</option>
+                <option value="business">Business</option>
+                </select>
+                </div>
+                <div class="field row-6">
+                    <label for="depart">Departure Date</label>
+                    <input id="depart" name="depart" type="date" required />
+                    </div>
+                    <div class="field row-6" id="returnWrap" hidden>
+                    <label for="ret">Return Date</label>
+                    <input id="ret" name="ret" type="date" />
+                    </div>
+                    
+                    
+                    <div class="field row-6">
+                    <label for="baggage">Extra Baggage (kg)</label>
+                    <input id="baggage" name="baggage" type="number" min="0" max="30" value="0" />
+                    <small class="muted">15kg included. Extra charged.</small>
+                    </div>
+                    <div class="field row-6">
+                    <label>Add-ons</label>
+                    <div class="radio-group" role="group" aria-label="Add-ons">
+                    <label class="chip"><input type="checkbox" name="addonMeal" /> Meal</label>
+                    <label class="chip"><input type="checkbox" name="addonPriority" /> Priority</label>
+                    <label class="chip"><input type="checkbox" name="addonSeat" /> Seat Select</label>
+                    </div>
+                    </div>
+                    <div class="row-12 actions">
+                        <button type="button" class="btn ghost noprint" id="resetBtn">Reset</button>
+                        <button type="submit" class="btn primary noprint" id="genBtn">Generate Ticket</button>
+                        <button type="button" class="btn ghost noprint" id="printBtn">Print / Save PDF</button>
+                        <div id="formMsg" class="error" role="alert" aria-live="polite"></div>
+                        </div>
+                        </form>
+                        </section>
+                        
+                        
+                        <!-- ===== Ticket Preview ===== -->
+                        <section class="card ticket" aria-labelledby="ticketTitle">
+                        <div class="bg" aria-hidden="true"></div>
+                        <div class="content">
+                        <div class="airline">
+                        <h3 id="ticketTitle">SkySwift Airways — e‑Ticket</h3>
+                        <span class="pnr" id="pnr">PNR: ------</span>
+                        </div>
+                        <div class="grid" style="margin-top:14px">
+                            <div class="badge">Passenger: <strong id="tName">—</strong></div>
+                            <div class="badge">Email: <strong id="tEmail">—</strong></div>
+                            <div class="badge">Phone: <strong id="tPhone">—</strong></div>
+                            <div class="badge">Cabin: <strong id="tCabin">—</strong></div>
+                            <div class="badge">Passengers: <strong id="tPax">1</strong></div>
+                            <div class="badge">Trip: <strong id="tTrip">One‑way</strong></div>
+                            </div>
+                            
+                            
+                            <div class="segment" aria-label="Flight Segment">
+                            <div class="port">
+                            <div class="code" id="tFromCode">---</div>
+                            <div class="muted" id="tFromCity">From</div>
+                            <div class="muted" id="tDepart">Date —</div>
+                            </div>
+                            <div class="arrow">➜</div>
+                            <div class="port" style="align-items:end">
+                            <div class="code" id="tToCode">---</div>
+                            <div class="muted" id="tToCity">To</div>
+                            <div class="muted" id="tReturn" hidden>Return —</div>
+                            </div>
+                            </div>
+                            <div class="price">
+                                <div>
+                                <div class="amount" id="tTotal">₹0</div>
+                                <div class="note" id="tBreak">—</div>
+                                </div>
+                                <button class="btn primary noprint" id="quickPrint" type="button">Print Ticket</button>
+                                </div>
+                                </div>
+                                </section>
+                                </main>
+                                
+                                
+                                <script>
+                                // ===== Utilities =====
+                                const $ = (sel, el=document) => el.querySelector(sel);
+const $$ = (sel, el=document) => [...el.querySelectorAll(sel)];
+const fmtINR = (n) => new Intl.NumberFormat('en-IN', { style:'currency', currency:'INR', maximumFractionDigits:0 }).format(n);
+
+
+const todayISO = () => new Date().toISOString().slice(0,10);
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+const genPNR = () => Array.from({length:6}, _=> 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+
+
+// Basic city/IATA parsing from input like "BOM — Mumbai (BOM)" or free text.
+const parseAirport = (val) => {
+if(!val) return { city:'—', code:'---' };
+const m = val.match(/^(\w{3})\s+—\s+([^()]+)\s+\((\w{3})\)$/);
+if(m) return { city:m[2].trim(), code:m[1].toUpperCase() };
+// Try to pull code in parentheses
+const m2 = val.match(/\((\w{3})\)/);
+const code = (m2? m2[1] : val.slice(0,3)).toUpperCase();
+return { city: val.replace(/\(.+\)/,'').split('—').pop().trim() || code, code };
+}
+
+
+// ===== Pricing Model (simple, deterministic) =====
+const CLASS_BASE = { economy: 3499, premium: 5499, business: 9999 };
+const ADDONS = { meal: 350, priority: 600, seat: 250 };
+const BAGGAGE_PER_KG = 400; // beyond included 15kg (simplified)
+
+
+function computePrice({ passengers, trip, cabin, baggageKg, addonsCount }){
+const base = CLASS_BASE[cabin] || CLASS_BASE.economy;
+const tripFactor = trip === 'round' ? 1.8 : 1.0; // small round-trip discount
+const fare = base * tripFactor * passengers;
+const baggage = clamp(baggageKg, 0, 30) * BAGGAGE_PER_KG;
+const addons = addonsCount * passengers;
+const subtotal = fare + baggage + addons;
+const taxes = Math.round(subtotal * 0.18); // 18% GST
+const total = Math.round(subtotal + taxes);
+return { base, tripFactor, fare, baggage, addons, taxes, total };
+}
+
+
+// ===== Form Logic =====
+const form = $('#bookingForm');
+const fields = {
+fullName: $('#fullName'), email: $('#email'), phone: $('#phone'), passengers: $('#passengers'),
+from: $('#from'), to: $('#to'), depart: $('#depart'), ret: $('#ret'), cabin: $('#cabin'), baggage: $('#baggage')
+};
+const radios = { trip: $$('input[name="trip"]') };
+const checkboxes = {
+meal: $('input[name="addonMeal"]'), priority: $('input[name="addonPriority"]'), seat: $('input[name="addonSeat"]')
+};
+
+
+const returnWrap = $('#returnWrap');
+const msg = $('#formMsg');
+const printBtn = $('#printBtn');
+const quickPrint = $('#quickPrint');
+const resetBtn = $('#resetBtn');
+
+const ticket = {
+pnr: $('#pnr'), tName: $('#tName'), tEmail: $('#tEmail'), tPhone: $('#tPhone'), tCabin: $('#tCabin'), tPax: $('#tPax'), tTrip: $('#tTrip'),
+tFromCode: $('#tFromCode'), tFromCity: $('#tFromCity'), tToCode: $('#tToCode'), tToCity: $('#tToCity'), tDepart: $('#tDepart'), tReturn: $('#tReturn'),
+tTotal: $('#tTotal'), tBreak: $('#tBreak')
+};
+
+
+// Init dates
+fields.depart.min = todayISO();
+fields.ret.min = todayISO();
+
+
+const updateReturnVisibility = () => {
+const tripVal = radios.trip.find(r=>r.checked).value;
+if(tripVal === 'round') { returnWrap.hidden = false; fields.ret.required = true; }
+else { returnWrap.hidden = true; fields.ret.required = false; fields.ret.value = ''; }
+};
+radios.trip.forEach(r=> r.addEventListener('change', updateReturnVisibility));
+updateReturnVisibility();
+
+fields.depart.addEventListener('change', () => { fields.ret.min = fields.depart.value || todayISO(); });
+
+
+// Validation helper
+function validate(){
+msg.textContent = '';
+// Basic HTML5 validity
+for(const el of Object.values(fields)){
+if(el.hasAttribute('required') && !el.value){
+msg.textContent = 'Please fill all required fields.'; return false;
+}
+if(el.getAttribute('pattern')){
+const re = new RegExp(el.getAttribute('pattern'));
+if(el.value && !re.test(el.value)){ msg.textContent = `Check the ${el.previousElementSibling?.textContent || el.name} field.`; return false; }
+}
+}
+
+// From/To not same
+const from = parseAirport(fields.from.value).code;
+const to = parseAirport(fields.to.value).code;
+if(from === to){ msg.textContent = 'Origin and destination cannot be the same.'; return false; }
+// Dates order
+const tripVal = radios.trip.find(r=>r.checked).value;
+if(tripVal === 'round' && fields.depart.value && fields.ret.value){
+if(fields.ret.value <= fields.depart.value){ msg.textContent = 'Return date must be after departure date.'; return false; }
+}
+return true;
+}
+
+
+function renderTicket(){
+const name = fields.fullName.value.trim();
+const { city: fromCity, code: fromCode } = parseAirport(fields.from.value);
+const { city: toCity, code: toCode } = parseAirport(fields.to.value);
+const pax = clamp(parseInt(fields.passengers.value||'1',10), 1, 9);
+const tripVal = radios.trip.find(r=>r.checked).value;
+const cabin = fields.cabin.value;
+const baggageKg = clamp(parseInt(fields.baggage.value||'0',10), 0, 30);
+const addonsCount = (checkboxes.meal.checked? ADDONS.meal : 0) + (checkboxes.priority.checked? ADDONS.priority : 0) + (checkboxes.seat.checked? ADDONS.seat : 0);
+
+
+const price = computePrice({ passengers: pax, trip: tripVal, cabin, baggageKg, addonsCount });
+
+
+// Fill preview
+ticket.pnr.textContent = `PNR: ${genPNR()}`;
+ticket.tName.textContent = name || '—';
+ticket.tEmail.textContent = fields.email.value || '—';
+ticket.tPhone.textContent = fields.phone.value || '—';
+ticket.tCabin.textContent = cabin.replace(/\b\w/g, c=>c.toUpperCase());
+ticket.tPax.textContent = String(pax);
+ticket.tTrip.textContent = tripVal === 'round' ? 'Round‑trip' : 'One‑way';
+
+
+ticket.tFromCode.textContent = fromCode;
+ticket.tFromCity.textContent = fromCity || 'From';
+ticket.tToCode.textContent = toCode;
+ticket.tToCity.textContent = toCity || 'To';
+ticket.tDepart.textContent = fields.depart.value ? `Depart — ${fields.depart.value}` : 'Date —';
+if(tripVal === 'round' && fields.ret.value){
+ticket.tReturn.hidden = false;
+ticket.tReturn.textContent = `Return — ${fields.ret.value}`;
+} else {
+ticket.tReturn.hidden = true; ticket.tReturn.textContent='';
+}
+
+ticket.tTotal.textContent = fmtINR(price.total);
+const addList = [];
+if(checkboxes.meal.checked) addList.push('Meal');
+if(checkboxes.priority.checked) addList.push('Priority');
+if(checkboxes.seat.checked) addList.push('Seat');
+ticket.tBreak.textContent = `Base ${fmtINR(price.fare)} + Baggage ${fmtINR(price.baggage)} + Add‑ons ${fmtINR(price.addons)} + Taxes ${fmtINR(price.taxes)}${addList.length? ` | Add‑ons: ${addList.join(', ')}`:''}`;
+}
+
+// Submit
+form.addEventListener('submit', (e)=>{
+e.preventDefault();
+if(!validate()) return;
+renderTicket();
+// Scroll to preview on small screens
+document.querySelector('.ticket').scrollIntoView({behavior:'smooth'});
+});
+
+
+// Print hooks
+const doPrint = () => window.print();
+printBtn.addEventListener('click', doPrint);
+quickPrint.addEventListener('click', doPrint);
+
+
+// Reset
+resetBtn.addEventListener('click', ()=>{
+form.reset();
+updateReturnVisibility();
+msg.textContent = '';
+// Clear ticket minimal
+ticket.pnr.textContent = 'PNR: ------';
+ticket.tName.textContent = ticket.tEmail.textContent = ticket.tPhone.textContent = '—';
+ticket.tCabin.textContent = '—';
+ticket.tPax.textContent = '1';
+ticket.tTrip.textContent = 'One‑way';
+ticket.tFromCode.textContent = ticket.tToCode.textContent = '---';
+ticket.tFromCity.textContent = 'From';
+ticket.tToCity.textContent = 'To';
+ticket.tDepart.textContent = 'Date —';
+ticket.tReturn.hidden = true; ticket.tReturn.textContent='';
+ticket.tTotal.textContent = '₹0';
+ticket.tBreak.textContent = '—';
+});
+
+// Live update of return visibility & basic preview on input
+$$('#bookingForm input, #bookingForm select').forEach(el=> el.addEventListener('input', ()=>{
+if(el.name === 'trip') updateReturnVisibility();
+}));
+
+<script>
+const baggageKg = clamp(parseInt(fields.baggage.value||'0',10), 0, 30);
+const addonsCount = (checkboxes.meal.checked? ADDONS.meal : 0) + (checkboxes.priority.checked? ADDONS.priority : 0) + (checkboxes.seat.checked? ADDONS.seat : 0);
+
+
+const price = computePrice({ passengers: pax, trip: tripVal, cabin, baggageKg, addonsCount });
+
+
+// Fill preview
+ticket.pnr.textContent = `PNR: ${genPNR()}`;
+ticket.tName.textContent = name || '—';
+ticket.tEmail.textContent = fields.email.value || '—';
+ticket.tPhone.textContent = fields.phone.value || '—';
+ticket.tCabin.textContent = cabin.replace(/\b\w/g, c=>c.toUpperCase());
+ticket.tPax.textContent = String(pax);
+ticket.tTrip.textContent = tripVal === 'round' ? 'Round‑trip' : 'One‑way';
+
+
+ticket.tFromCode.textContent = fromCode;
+ticket.tFromCity.textContent = fromCity || 'From';
+ticket.tToCode.textContent = toCode;
+ticket.tToCity.textContent = toCity || 'To';
+ticket.tDepart.textContent = fields.depart.value ? `Depart — ${fields.depart.value}` : 'Date —';
+if(tripVal === 'round' && fields.ret.value){
+ticket.tReturn.hidden = false;
+ticket.tReturn.textContent = `Return — ${fields.ret.value}`;
+} else {
+ticket.tReturn.hidden = true; ticket.tReturn.textContent='';
+}
+
+
+ticket.tTotal.textContent = fmtINR(price.total);
+const addList = [];
+if(checkboxes.meal.checked) addList.push('Meal');
+if(checkboxes.priority.checked) addList.push('Priority');
+if(checkboxes.seat.checked) addList.push('Seat');
+ticket.tBreak.textContent = `Base ${fmtINR(price.fare)} + Baggage ${fmtINR(price.baggage)} + Add‑ons ${fmtINR(price.addons)} + Taxes ${fmtINR(price.taxes)}${addList.length? ` | Add‑ons: ${addList.join(', ')}`:''}`;
+}
+
+
+// Submit
+form.addEventListener('submit', (e)=>{
+e.preventDefault();
+if(!validate()) return;
+renderTicket();
+// Scroll to preview on small screens
+document.querySelector('.ticket').scrollIntoView({behavior:'smooth'});
+});
+
+
+// Print hooks
+const doPrint = () => window.print();
+printBtn.addEventListener('click', doPrint);
+quickPrint.addEventListener('click', doPrint);
+
+
+// Reset
+resetBtn.addEventListener('click', ()=>{
+form.reset();
+updateReturnVisibility();
+msg.textContent = '';
+// Clear ticket minimal
+ticket.pnr.textContent = 'PNR: ------';
+ticket.tName.textContent = ticket.tEmail.textContent = ticket.tPhone.textContent = '—';
+ticket.tCabin.textContent = '—';
+ticket.tPax.textContent = '1';
+ticket.tTrip.textContent = 'One‑way';
+ticket.tFromCode.textContent = ticket.tToCode.textContent = '---';
+ticket.tFromCity.textContent = 'From';
+ticket.tToCity.textContent = 'To';
+ticket.tDepart.textContent = 'Date —';
+ticket.tReturn.hidden = true; ticket.tReturn.textContent='';
+ticket.tTotal.textContent = '₹0';
+ticket.tBreak.textContent = '—';
+});
+
+
+// Live update of return visibility & basic preview on input
+$$('#bookingForm input, #bookingForm select').forEach(el=> el.addEventListener('input', ()=>{
+if(el.name === 'trip') updateReturnVisibility();
+}));
+
+<script src="./TicketbookRoute.js"></script>
+
+</body>
+</html>
+
+
